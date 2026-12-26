@@ -20,16 +20,17 @@ static const int showbar            = 1;        /* 0 means no bar */
 static const int topbar             = 1;        /* 0 means bottom bar */
 /* Icons for the sb-* status blocks; fontconfig reads a bare "-" as the size separator */
 static const char *fonts[]          = { "Input Mono:size=10", "pixelart\\-icons\\-font:pixelsize=16" };
-static const char dmenufont[]       = "monospace:size=10";
-static const char col_gray1[]       = "#222222";
-static const char col_gray2[]       = "#444444";
-static const char col_gray3[]       = "#bbbbbb";
-static const char col_gray4[]       = "#eeeeee";
-static const char col_cyan[]        = "#005577";
+/* Palette shared with qtile (~/.config/qtile/custom/theme.py) */
+static const char col_bg[]          = "#0a0a0a";
+static const char col_text[]        = "#e8e8e8";
+static const char col_dim[]         = "#9a9a9a";
+static const char col_inactive[]    = "#555555";
+static const char col_accent[]      = "#1270a8";
+static const char col_accent_soft[] = "#0e4361";
 static const char *colors[][3]      = {
-	/*               fg         bg         border   */
-	[SchemeNorm] = { col_gray3, col_gray1, col_gray2 },
-	[SchemeSel]  = { col_gray4, col_cyan,  col_cyan  },
+	/*               fg         bg               border   */
+	[SchemeNorm] = { col_dim,   col_bg,          col_inactive },
+	[SchemeSel]  = { col_text,  col_accent_soft, col_accent   },
 };
 
 typedef struct {
@@ -60,7 +61,7 @@ static const Rule rules[] = {
 /* layout(s) */
 static const float mfact     = 0.55; /* factor of master area size [0.05..0.95] */
 static const int nmaster     = 1;    /* number of clients in master area */
-static const int resizehints = 1;    /* 1 means respect size hints in tiled resizals */
+static const int resizehints = 0;    /* 1 means respect size hints in tiled resizals */
 static const int lockfullscreen = 1; /* 1 will force focus on the fullscreen window */
 static const int refreshrate = 120;  /* refresh rate (per second) for client move/resize */
 
@@ -87,11 +88,16 @@ static const Layout layouts[] = {
 /* commands */
 
 static char dmenumon[8]; /* component of dmenucmd, manipulated in spawn() */
-static const char *dmenucmd[] = { "dmenu_run", "-m", dmenumon, "-fn", dmenufont, "-nb", col_gray1, "-nf", col_gray3, "-sb", col_cyan, "-sf", col_gray4, NULL };
+/* Font and colors come from dmenu's config.h */
+static const char *dmenucmd[] = { "dmenu_run", "-m", dmenumon, NULL };
 static const char *termcmd[]  = { "st", NULL };
 static const char *volupcmd[]   = { "wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "1%+", NULL };
 static const char *voldowncmd[] = { "wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "1%-", NULL };
 static const char *volmutecmd[] = { "wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle", NULL };
+#define SCREENSHOT_CMD(flags) "mkdir -p ~/Pictures/screenshots && scrot " flags \
+	" -l mode=edge,color=#ffff00,width=1,opacity=255" \
+	" -F ~/Pictures/screenshots/'%Y-%m-%d-%H%M%S_$wx$h_scrot.png'" \
+	" -e 'xclip -selection clipboard -t image/png -i $f && notify-send -i $f Screenshot $f'"
 
 static const Key keys[] = {
 	/* modifier                     key        function        argument */
@@ -100,6 +106,10 @@ static const Key keys[] = {
 	{ 0,                XF86XK_AudioRaiseVolume, spawn,     {.v = volupcmd } },
 	{ 0,                XF86XK_AudioLowerVolume, spawn,     {.v = voldowncmd } },
 	{ 0,                XF86XK_AudioMute,        spawn,     {.v = volmutecmd } },
+	{ 0,                XF86XK_MonBrightnessUp,   spawn,    SHCMD("brightnessctl -q -c backlight set 5%+ && pkill -RTMIN+7 dwmblocks") },
+	{ 0,                XF86XK_MonBrightnessDown, spawn,    SHCMD("brightnessctl -q -c backlight set 5%- && pkill -RTMIN+7 dwmblocks") },
+	{ 0,                              XK_Print,  spawn,          SHCMD("sleep 0.2; " SCREENSHOT_CMD("-s")) },
+	{ ShiftMask,                      XK_Print,  spawn,          SHCMD(SCREENSHOT_CMD("")) },
 	{ MODKEY,                       XK_b,      togglebar,      {0} },
 	{ MODKEY,                       XK_j,      focusstack,     {.i = +1 } },
 	{ MODKEY,                       XK_k,      focusstack,     {.i = -1 } },
